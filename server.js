@@ -72,6 +72,29 @@ async function api(url, opt = {}) {
 }
 
 http.createServer(async (req, res) => {
+    const password = process.env.SITE_PASSWORD;
+
+  if (!password) {
+    res.writeHead(503);
+    return res.end("Website security setup pending.");
+  }
+
+  const expected = "Basic " + Buffer.from(
+    "admin:" + password
+  ).toString("base64");
+
+  const crypto = require("node:crypto");
+  const a = Buffer.from(req.headers.authorization || "");
+  const b = Buffer.from(expected);
+
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    res.writeHead(401, {
+      "WWW-Authenticate": 'Basic realm="ViralCut AI"',
+      "Cache-Control": "no-store"
+    });
+    return res.end("Login required");
+  }
+
   let u = new URL(req.url, "http://localhost");
   try {
     if (req.method === "GET" && u.pathname === "/api/health")
